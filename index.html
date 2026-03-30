@@ -3,941 +3,554 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Crossword Daily - Free Daily Crossword Puzzle</title>
-<meta name="description" content="A free daily crossword puzzle with fresh themes every day. Play in your browser, no download needed.">
-<meta property="og:title" content="Crossword Daily">
-<meta property="og:description" content="Free daily crossword puzzle with fresh themes every day.">
-<meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<title>Crossword Daily - Free Daily Crossword Puzzles</title>
+<meta name="description" content="Play free daily crossword puzzles in 5 languages. New puzzles every day with multiple themes and difficulty levels.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23333'/><text x='16' y='24' text-anchor='middle' fill='white' font-size='22' font-family='serif' font-weight='bold'>C</text></svg>">
 <style>
-  :root {
-    --bg: #fafaf8;
-    --surface: #ffffff;
-    --border: #d4d0c8;
-    --border-dark: #888;
-    --text: #1a1a1a;
-    --text-muted: #666;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --selected: #bfdbfe;
-    --selected-word: #dbeafe;
-    --correct: #86efac;
-    --error: #fca5a5;
-    --black-cell: #1a1a1a;
-    --cell-size: 42px;
-    --number-size: 10px;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-  }
-
-  header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-    text-decoration: none;
-  }
-
-  .logo span { font-size: 24px; }
-
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .timer {
-    font-size: 18px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
-    min-width: 64px;
-    text-align: center;
-  }
-
-  .btn {
-    background: var(--accent);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .btn:hover { background: var(--accent-hover); }
-  .btn.outline {
-    background: transparent;
-    color: var(--accent);
-    border: 1.5px solid var(--accent);
-  }
-  .btn.outline:hover { background: var(--selected-word); }
-
-  .main-layout {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 20px 16px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  @media (max-width: 780px) {
-    .main-layout {
-      grid-template-columns: 1fr;
-    }
-    :root { --cell-size: 34px; }
-  }
-
-  .puzzle-section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .puzzle-meta {
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-  .puzzle-meta strong { color: var(--text); }
-
-  .grid-wrapper {
-    display: inline-block;
-    background: var(--surface);
-    border: 2px solid var(--border-dark);
-    border-radius: 4px;
-    overflow: hidden;
-    line-height: 0;
-    user-select: none;
-  }
-
-  .grid-row { display: flex; }
-
-  .cell {
-    width: var(--cell-size);
-    height: var(--cell-size);
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    position: relative;
-    cursor: pointer;
-    background: var(--surface);
-    transition: background 0.1s;
-  }
-  .cell:last-child { border-right: none; }
-  .grid-row:last-child .cell { border-bottom: none; }
-
-  .cell.black {
-    background: var(--black-cell);
-    cursor: default;
-    border-color: var(--black-cell);
-  }
-
-  .cell.selected { background: var(--selected); }
-  .cell.in-word { background: var(--selected-word); }
-  .cell.correct { background: var(--correct); }
-  .cell.error { background: var(--error); }
-
-  .cell-number {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    font-size: var(--number-size);
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1;
-    pointer-events: none;
-  }
-
-  .cell-letter {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(var(--cell-size) * 0.5);
-    font-weight: 700;
-    color: var(--text);
-    text-transform: uppercase;
-    pointer-events: none;
-    line-height: 1;
-  }
-
-  .clue-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-  }
-
-  .active-clue-bar {
-    background: var(--surface);
-    border: 1.5px solid var(--accent);
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 14px;
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .active-clue-num {
-    font-weight: 700;
-    color: var(--accent);
-    white-space: nowrap;
-    font-size: 15px;
-  }
-
-  .active-clue-text {
-    color: var(--text);
-    line-height: 1.4;
-  }
-
-  .clue-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-
-  @media (max-width: 500px) {
-    .clue-columns { grid-template-columns: 1fr; }
-  }
-
-  .clue-list-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-
-  .clue-list-header {
-    padding: 8px 14px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-  }
-
-  .clue-list {
-    padding: 4px 0;
-    max-height: 380px;
-    overflow-y: auto;
-  }
-
-  .clue-item {
-    padding: 7px 14px;
-    cursor: pointer;
-    font-size: 13px;
-    line-height: 1.4;
-    display: flex;
-    gap: 8px;
-    transition: background 0.1s;
-    border-bottom: 1px solid transparent;
-  }
-  .clue-item:hover { background: var(--bg); }
-  .clue-item.active {
-    background: var(--selected-word);
-    border-left: 3px solid var(--accent);
-    padding-left: 11px;
-  }
-  .clue-item.solved { color: var(--text-muted); text-decoration: line-through; }
-
-  .clue-num {
-    font-weight: 700;
-    color: var(--accent);
-    min-width: 24px;
-    text-align: right;
-  }
-
-  .controls {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .streak-bar {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 14px;
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    font-size: 13px;
-  }
-
-  .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .stat-val { font-size: 20px; font-weight: 700; }
-  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-
-  /* Loading / Error states */
-  .loading-state, .error-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 60px 20px;
-    text-align: center;
-    grid-column: 1 / -1;
-  }
-
-  .spinner {
-    width: 40px; height: 40px;
-    border: 3px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin-bottom: 16px;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Win overlay */
-  .overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 200;
-    align-items: center;
-    justify-content: center;
-  }
-  .overlay.show { display: flex; }
-
-  .win-card {
-    background: var(--surface);
-    border-radius: 16px;
-    padding: 40px;
-    text-align: center;
-    max-width: 380px;
-    width: 90%;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-  }
-  .win-emoji { font-size: 64px; margin-bottom: 16px; }
-  .win-title { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
-  .win-subtitle { color: var(--text-muted); margin-bottom: 24px; font-size: 15px; }
-  .win-time { font-size: 40px; font-weight: 800; color: var(--accent); margin-bottom: 24px; }
-  .win-actions { display: flex; gap: 10px; justify-content: center; }
-
-  /* Keyboard hint */
-  .kb-hint {
-    text-align: center;
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 4px;
-  }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f8f9fa; --fg: #1a1a2e; --accent: #4361ee; --accent2: #3a0ca3;
+  --cell-size: 38px; --black: #1a1a2e; --highlight: #c3d4ff; --active: #7b9cff;
+  --correct: #d4edda; --wrong: #f8d7da; --border: #999;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+.container { max-width: 900px; margin: 0 auto; padding: 12px; }
+header { text-align: center; padding: 16px 0 8px; }
+header h1 { font-size: 1.6em; font-weight: 800; letter-spacing: -0.5px; }
+header h1 span { color: var(--accent); }
+.subtitle { color: #666; font-size: 0.85em; margin-top: 2px; }
+.controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+.controls select, .controls button { padding: 6px 14px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.85em; cursor: pointer; background: white; }
+.controls button { background: var(--accent); color: white; border: none; font-weight: 600; }
+.controls button:hover { background: var(--accent2); }
+.controls button.secondary { background: white; color: var(--fg); border: 1px solid #ccc; }
+.controls button.secondary:hover { background: #eee; }
+.game-area { display: flex; gap: 20px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.grid-wrapper { position: relative; }
+.grid { display: inline-grid; border: 2px solid var(--black); background: var(--black); gap: 1px; user-select: none; }
+.cell { width: var(--cell-size); height: var(--cell-size); background: white; display: flex; align-items: center; justify-content: center; font-size: 1.1em; font-weight: 600; position: relative; cursor: pointer; text-transform: uppercase; }
+.cell.black { background: var(--black); cursor: default; }
+.cell.highlighted { background: var(--highlight); }
+.cell.active { background: var(--active); }
+.cell .number { position: absolute; top: 1px; left: 2px; font-size: 0.5em; font-weight: 400; color: #555; line-height: 1; }
+.cell input { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: transparent; text-align: center; font-size: 1.1em; font-weight: 600; text-transform: uppercase; outline: none; caret-color: transparent; color: var(--fg); }
+.cell.correct { background: var(--correct); }
+.cell.wrong { background: var(--wrong); }
+.clues-panel { flex: 1; min-width: 260px; max-width: 380px; max-height: 520px; overflow-y: auto; }
+.clues-section h3 { font-size: 0.9em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin: 8px 0 4px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+.clue-item { padding: 4px 8px; font-size: 0.85em; cursor: pointer; border-radius: 4px; line-height: 1.4; }
+.clue-item:hover { background: #e8e8e8; }
+.clue-item.active { background: var(--highlight); font-weight: 600; }
+.clue-item .clue-num { font-weight: 700; color: var(--accent); margin-right: 4px; }
+.timer { font-family: monospace; font-size: 1.1em; font-weight: 600; color: #555; text-align: center; margin: 8px 0; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: white; border-radius: 16px; padding: 32px; text-align: center; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal h2 { font-size: 1.5em; margin-bottom: 8px; }
+.modal p { color: #666; margin-bottom: 16px; }
+.modal .stats { display: flex; gap: 24px; justify-content: center; margin: 16px 0; }
+.modal .stat { text-align: center; }
+.modal .stat .val { font-size: 1.8em; font-weight: 800; color: var(--accent); }
+.modal .stat .label { font-size: 0.75em; color: #888; }
+.loading { text-align: center; padding: 60px; color: #888; font-size: 1.1em; }
+.theme-badge { display: inline-block; background: var(--accent); color: white; padding: 2px 10px; border-radius: 12px; font-size: 0.75em; font-weight: 600; margin: 4px; }
+footer { text-align: center; padding: 20px; color: #999; font-size: 0.75em; margin-top: 20px; }
+footer a { color: var(--accent); text-decoration: none; }
+@media (max-width: 640px) {
+  :root { --cell-size: 30px; }
+  .game-area { flex-direction: column; align-items: center; }
+  .clues-panel { max-width: 100%; max-height: 300px; }
+  header h1 { font-size: 1.3em; }
+}
+@media (max-width: 420px) {
+  :root { --cell-size: 26px; }
+  .cell .number { font-size: 0.45em; }
+  .cell input { font-size: 0.95em; }
+}
 </style>
 </head>
 <body>
+<div class="container">
+  <header>
+    <h1>Crossword <span>Daily</span></h1>
+    <div class="subtitle" id="dateDisplay"></div>
+  </header>
 
-<header>
-  <a href="." class="logo"><span>🔤</span> Crossword Daily</a>
-  <div class="header-right">
-    <div class="timer" id="timer">0:00</div>
-    <button class="btn outline" onclick="checkAnswers()">Check</button>
-    <button class="btn" onclick="revealSelected()">Hint</button>
+  <div class="controls">
+    <select id="langSelect">
+      <option value="en">English</option>
+      <option value="fi">Suomi</option>
+      <option value="es">Espanol</option>
+      <option value="fr">Francais</option>
+      <option value="de">Deutsch</option>
+    </select>
+    <select id="themeSelect"></select>
+    <button class="secondary" id="hintBtn">Hint</button>
+    <button class="secondary" id="checkBtn">Check</button>
+    <button id="clearBtn" class="secondary">Clear</button>
   </div>
-</header>
 
-<div class="main-layout" id="app">
-  <div class="loading-state">
-    <div class="spinner"></div>
-    <p>Loading today's puzzle...</p>
+  <div class="timer" id="timer">00:00</div>
+
+  <div id="loading" class="loading">Loading today's puzzle...</div>
+
+  <div class="game-area" id="gameArea" style="display:none;">
+    <div class="grid-wrapper">
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="clues-panel" id="cluesPanel">
+      <div class="clues-section">
+        <h3>Across</h3>
+        <div id="acrossClues"></div>
+      </div>
+      <div class="clues-section">
+        <h3>Down</h3>
+        <div id="downClues"></div>
+      </div>
+    </div>
   </div>
+
+  <footer>
+    <a href="https://quickbitesdev.github.io/crossword-daily">Crossword Daily</a> by Quick Bites - New puzzles every day
+  </footer>
 </div>
 
-<div class="overlay" id="win-overlay">
-  <div class="win-card">
-    <div class="win-emoji">🎉</div>
-    <div class="win-title">Puzzle Complete!</div>
-    <div class="win-subtitle" id="win-theme"></div>
-    <div class="win-time" id="win-time"></div>
-    <div class="win-actions">
-      <button class="btn outline" onclick="document.getElementById('win-overlay').classList.remove('show')">Keep Playing</button>
-      <button class="btn" onclick="shareResult()">Share</button>
+<div class="modal-overlay" id="winModal">
+  <div class="modal">
+    <h2>Puzzle Complete!</h2>
+    <p id="winMessage">Great job solving today's crossword!</p>
+    <div class="stats">
+      <div class="stat"><div class="val" id="winTime">-</div><div class="label">Time</div></div>
+      <div class="stat"><div class="val" id="winHints">0</div><div class="label">Hints</div></div>
     </div>
+    <button onclick="document.getElementById('winModal').classList.remove('show')" style="padding:10px 24px;border-radius:8px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer;font-size:1em;">Close</button>
   </div>
 </div>
 
 <script>
-const DATA_BASE = 'https://quickbitesdev.github.io/crossword-data';
+const DATA_URL = 'https://quickbitesdev.github.io/crossword-data/puzzles';
+let puzzle = null, cells = [], userGrid = [], activeCell = null, direction = 'across';
+let timerStart = null, timerInterval = null, elapsed = 0, hintsUsed = 0, solved = false;
 
-// --- State ---
-let puzzle = null;
-let grid = null;       // 2D array of {letter, answer, number, black}
-let userGrid = null;   // 2D array of entered letters
-let selected = null;   // {row, col}
-let direction = 'across';
-let timerSecs = 0;
-let timerInterval = null;
-let solved = false;
-let startTime = null;
-
-// --- Helpers ---
-function todayStr() {
+function today() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth()+1).padStart(2,'0');
-  const dd = String(d.getDate()).padStart(2,'0');
-  return `${y}-${m}-${dd}`;
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
 }
 
-function fmtTime(secs) {
-  const m = Math.floor(secs/60);
-  const s = secs%60;
-  return `${m}:${String(s).padStart(2,'0')}`;
+function todayDisplay() {
+  return new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-function getStats() {
-  try { return JSON.parse(localStorage.getItem('cw_stats') || '{"streak":0,"best":null,"played":0,"lastDate":null}'); }
-  catch { return {streak:0, best:null, played:0, lastDate:null}; }
-}
-
-function saveStats(s) { localStorage.setItem('cw_stats', JSON.stringify(s)); }
-
-// --- Load Puzzle ---
 async function loadPuzzle() {
-  const dateStr = todayStr();
-  const url = `${DATA_BASE}/puzzles/${dateStr.replace(/-/g,'/')}/en.json`;
-
-  // Check if we already completed today's puzzle
-  const saved = localStorage.getItem(`cw_save_${dateStr}`);
+  const lang = document.getElementById('langSelect').value;
+  const dateStr = today();
+  document.getElementById('dateDisplay').textContent = todayDisplay();
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('gameArea').style.display = 'none';
 
   try {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const resp = await fetch(`${DATA_URL}/${dateStr}/${lang}.json`);
+    if (!resp.ok) throw new Error('No puzzle for today');
     const data = await resp.json();
 
-    // Pick first puzzle (most puzzles have multiple themes — use index 0 = best)
-    const puzData = data.puzzles[0];
-    if (!puzData || !puzData.clues) throw new Error('No puzzle data');
+    const sel = document.getElementById('themeSelect');
+    sel.innerHTML = '';
+    data.puzzles.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${p.theme} (${p.difficulty})`;
+      sel.appendChild(opt);
+    });
 
-    puzzle = {
-      date: data.date,
-      theme: puzData.theme || 'Daily',
-      difficulty: puzData.difficulty || 'Medium',
-      width: puzData.grid_width,
-      height: puzData.grid_height,
-      rawGrid: puzData.grid,
-      numberGrid: puzData.number_grid,
-      clues: puzData.clues,
-    };
-
-    buildGrid();
-
-    // Restore saved progress
-    if (saved) {
-      try {
-        const s = JSON.parse(saved);
-        userGrid = s.userGrid;
-        timerSecs = s.timerSecs || 0;
-        if (s.solved) { solved = true; }
-      } catch {}
-    }
-
-    renderApp();
-
-    if (!solved) {
-      startTimer();
-    } else {
-      document.getElementById('timer').textContent = fmtTime(timerSecs);
-      markAllCorrect();
-    }
-  } catch(e) {
-    showError(dateStr, e);
+    initPuzzle(data.puzzles[0]);
+  } catch (e) {
+    document.getElementById('loading').textContent = 'No puzzle available for today. Check back tomorrow!';
   }
 }
 
-function buildGrid() {
-  const { width, height, rawGrid, numberGrid, clues } = puzzle;
+function initPuzzle(p) {
+  puzzle = p;
+  solved = false;
+  hintsUsed = 0;
+  activeCell = null;
+  direction = 'across';
 
-  // Build answer lookup: map each cell to its answer letter
-  const answerMap = {};
-  function mapWord(clue) {
-    const { row, col, length, answer, direction: dir } = clue;
-    for (let i = 0; i < answer.length; i++) {
-      const r = dir === 'down' ? row+i : row;
-      const c = dir === 'across' ? col+i : col;
-      answerMap[`${r},${c}`] = answer[i].toUpperCase();
-    }
-  }
-  (clues.across || []).map(c => mapWord({...c, direction:'across'}));
-  (clues.down || []).map(c => mapWord({...c, direction:'down'}));
+  const h = p.grid_height, w = p.grid_width;
+  userGrid = Array.from({length: h}, () => Array(w).fill(''));
+  cells = [];
 
-  grid = [];
-  userGrid = userGrid || [];
-  for (let r = 0; r < height; r++) {
-    grid.push([]);
-    if (!userGrid[r]) userGrid.push([]);
-    for (let c = 0; c < width; c++) {
-      const raw = rawGrid[r][c];
-      const black = raw === '#';
-      grid[r].push({
-        black,
-        answer: answerMap[`${r},${c}`] || '',
-        number: numberGrid[r][c] || 0,
-      });
-      if (userGrid[r][c] === undefined) userGrid[r].push('');
-    }
-  }
-}
-
-// --- Word navigation ---
-function getWordCells(row, col, dir) {
-  const cells = [];
-  if (!grid[row]?.[col] || grid[row][col].black) return cells;
-
-  // Find start of word
-  let sr = row, sc = col;
-  if (dir === 'across') {
-    while (sc > 0 && !grid[sr][sc-1].black) sc--;
+  // Load saved state
+  const saved = loadState();
+  if (saved && saved.id === p.id) {
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++)
+        if (saved.grid[r] && saved.grid[r][c]) userGrid[r][c] = saved.grid[r][c];
+    elapsed = saved.elapsed || 0;
+    hintsUsed = saved.hints || 0;
   } else {
-    while (sr > 0 && !grid[sr-1][sc].black) sr--;
+    elapsed = 0;
   }
 
-  // Walk forward
-  let r = sr, c = sc;
-  while (r < puzzle.height && c < puzzle.width && !grid[r][c].black) {
-    cells.push([r, c]);
-    if (dir === 'across') c++; else r++;
+  // Build solution map
+  puzzle._solution = Array.from({length: h}, () => Array(w).fill(''));
+  for (const clue of [...p.clues.across, ...p.clues.down]) {
+    const dr = clue.number ? 0 : 0; // direction from list
+    for (let i = 0; i < clue.answer.length; i++) {
+      const isAcross = p.clues.across.includes(clue);
+      const r = clue.row + (isAcross ? 0 : i);
+      const c = clue.col + (isAcross ? i : 0);
+      puzzle._solution[r][c] = clue.answer[i].toUpperCase();
+    }
   }
-  return cells;
-}
 
-function getClueForCell(row, col, dir) {
-  const cells = getWordCells(row, col, dir);
-  if (!cells.length) return null;
-  const [sr, sc] = cells[0];
-  const num = grid[sr][sc].number;
-  const list = dir === 'across' ? puzzle.clues.across : puzzle.clues.down;
-  return list?.find(cl => cl.number === num) || null;
-}
-
-function getActiveWordCells() {
-  if (!selected) return [];
-  return getWordCells(selected.row, selected.col, direction);
-}
-
-// --- Render ---
-function renderApp() {
-  const stats = getStats();
-  const app = document.getElementById('app');
-  app.innerHTML = `
-    <div class="puzzle-section">
-      <div class="puzzle-meta">
-        <strong>${puzzle.theme}</strong> &nbsp;·&nbsp; ${puzzle.date} &nbsp;·&nbsp; ${puzzle.difficulty}
-      </div>
-      <div class="grid-wrapper" id="grid-wrapper"></div>
-      <div class="kb-hint">Click a cell, then type. Tab/Space switches direction. Backspace deletes.</div>
-      <div class="controls">
-        <button class="btn outline" onclick="clearAll()">Clear All</button>
-        <button class="btn outline" onclick="toggleDirection()">Flip Direction</button>
-      </div>
-    </div>
-    <div class="clue-panel">
-      <div class="streak-bar">
-        <div class="stat"><div class="stat-val">${stats.streak}</div><div class="stat-label">Streak</div></div>
-        <div class="stat"><div class="stat-val">${stats.played}</div><div class="stat-label">Played</div></div>
-        <div class="stat"><div class="stat-val">${stats.best ? fmtTime(stats.best) : '-'}</div><div class="stat-label">Best</div></div>
-      </div>
-      <div class="active-clue-bar" id="active-clue">
-        <span class="active-clue-text" style="color:var(--text-muted)">Select a cell to see its clue</span>
-      </div>
-      <div class="clue-columns">
-        <div class="clue-list-section">
-          <div class="clue-list-header">Across</div>
-          <div class="clue-list" id="clues-across">
-            ${renderClueList(puzzle.clues.across, 'across')}
-          </div>
-        </div>
-        <div class="clue-list-section">
-          <div class="clue-list-header">Down</div>
-          <div class="clue-list" id="clues-down">
-            ${renderClueList(puzzle.clues.down, 'down')}
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
   renderGrid();
+  renderClues();
+  startTimer();
 
-  // Keyboard
-  document.addEventListener('keydown', handleKey);
-  document.getElementById('grid-wrapper').addEventListener('click', handleGridClick);
-}
-
-function renderClueList(clueArr, dir) {
-  if (!clueArr?.length) return '<div style="padding:8px 14px;color:var(--text-muted);font-size:13px">No clues</div>';
-  return clueArr.map(cl => {
-    const cells = getWordCells(cl.row, cl.col, dir);
-    const isSolved = cells.every(([r,c]) => userGrid[r][c] === grid[r][c].answer);
-    return `<div class="clue-item ${isSolved?'solved':''}"
-              id="clue-${dir}-${cl.number}"
-              onclick="jumpToClue(${cl.row},${cl.col},'${dir}')">
-      <span class="clue-num">${cl.number}</span>
-      <span>${cl.clue}</span>
-    </div>`;
-  }).join('');
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('gameArea').style.display = 'flex';
 }
 
 function renderGrid() {
-  const wrapper = document.getElementById('grid-wrapper');
-  if (!wrapper) return;
+  const grid = document.getElementById('grid');
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  grid.style.gridTemplateColumns = `repeat(${w}, var(--cell-size))`;
+  grid.innerHTML = '';
+  cells = [];
 
-  const wordCells = new Set(getActiveWordCells().map(([r,c]) => `${r},${c}`));
+  for (let r = 0; r < h; r++) {
+    cells[r] = [];
+    for (let c = 0; c < w; c++) {
+      const div = document.createElement('div');
+      div.className = 'cell';
 
-  let html = '';
-  for (let r = 0; r < puzzle.height; r++) {
-    html += '<div class="grid-row">';
-    for (let c = 0; c < puzzle.width; c++) {
-      const cell = grid[r][c];
-      const isSelected = selected?.row===r && selected?.col===c;
-      const inWord = wordCells.has(`${r},${c}`);
-      const letter = userGrid[r][c];
-
-      let cls = 'cell';
-      if (cell.black) cls += ' black';
-      else if (isSelected) cls += ' selected';
-      else if (inWord) cls += ' in-word';
-
-      if (!cell.black) {
-        html += `<div class="${cls}" data-r="${r}" data-c="${c}">`;
-        if (cell.number) html += `<div class="cell-number">${cell.number}</div>`;
-        if (letter) html += `<div class="cell-letter">${letter}</div>`;
-        html += `</div>`;
-      } else {
-        html += `<div class="${cls}"></div>`;
+      if (puzzle.grid[r][c] === '#') {
+        div.classList.add('black');
+        cells[r][c] = { el: div, black: true };
+        grid.appendChild(div);
+        continue;
       }
-    }
-    html += '</div>';
-  }
-  wrapper.innerHTML = html;
-}
 
-function renderActiveClue() {
-  const el = document.getElementById('active-clue');
-  if (!el || !selected) return;
-  const clue = getClueForCell(selected.row, selected.col, direction);
-  if (!clue) return;
-  el.innerHTML = `<span class="active-clue-num">${clue.number} ${direction.charAt(0).toUpperCase()+direction.slice(1)}</span>
-    <span class="active-clue-text">${clue.clue}</span>`;
-}
-
-function highlightActiveClue() {
-  // Remove all active
-  document.querySelectorAll('.clue-item.active').forEach(el => el.classList.remove('active'));
-  if (!selected) return;
-  const clue = getClueForCell(selected.row, selected.col, direction);
-  if (!clue) return;
-  const el = document.getElementById(`clue-${direction}-${clue.number}`);
-  if (el) {
-    el.classList.add('active');
-    el.scrollIntoView({block:'nearest', behavior:'smooth'});
-  }
-}
-
-function updateSolvedClues() {
-  // Re-render clue lists to update solved state
-  const across = document.getElementById('clues-across');
-  const down = document.getElementById('clues-down');
-  if (across) across.innerHTML = renderClueList(puzzle.clues.across, 'across');
-  if (down) down.innerHTML = renderClueList(puzzle.clues.down, 'down');
-  highlightActiveClue();
-}
-
-// --- Input Handling ---
-function handleGridClick(e) {
-  const cell = e.target.closest('.cell');
-  if (!cell) return;
-  const r = parseInt(cell.dataset.r);
-  const c = parseInt(cell.dataset.c);
-  if (isNaN(r) || isNaN(c)) return;
-  if (grid[r][c].black) return;
-
-  if (selected?.row===r && selected?.col===c) {
-    // Toggle direction on same cell
-    direction = direction === 'across' ? 'down' : 'across';
-    // Validate direction has a word
-    if (!getWordCells(r,c,direction).length) {
-      direction = direction === 'across' ? 'down' : 'across';
-    }
-  } else {
-    selected = {row:r, col:c};
-    // Auto-pick valid direction
-    const hasAcross = getWordCells(r,c,'across').length > 1;
-    const hasDown = getWordCells(r,c,'down').length > 1;
-    if (!hasAcross && hasDown) direction = 'down';
-    else if (hasAcross && !hasDown) direction = 'across';
-  }
-
-  renderGrid();
-  renderActiveClue();
-  highlightActiveClue();
-}
-
-function handleKey(e) {
-  if (!selected || solved) return;
-  const {row, col} = selected;
-
-  if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
-    e.preventDefault();
-    userGrid[row][col] = e.key.toUpperCase();
-    advanceCursor();
-    saveProgress();
-    renderGrid();
-    updateSolvedClues();
-    checkWin();
-    return;
-  }
-
-  if (e.key === 'Backspace') {
-    e.preventDefault();
-    if (userGrid[row][col]) {
-      userGrid[row][col] = '';
-    } else {
-      moveCursor(-1);
-    }
-    saveProgress();
-    renderGrid();
-    updateSolvedClues();
-    return;
-  }
-
-  if (e.key === 'Tab' || e.key === ' ') {
-    e.preventDefault();
-    direction = direction === 'across' ? 'down' : 'across';
-    if (!getWordCells(row,col,direction).length) {
-      direction = direction === 'across' ? 'down' : 'across';
-    }
-    renderGrid();
-    renderActiveClue();
-    highlightActiveClue();
-    return;
-  }
-
-  if (e.key === 'ArrowRight') { e.preventDefault(); moveAbs(0,1); return; }
-  if (e.key === 'ArrowLeft')  { e.preventDefault(); moveAbs(0,-1); return; }
-  if (e.key === 'ArrowDown')  { e.preventDefault(); moveAbs(1,0); return; }
-  if (e.key === 'ArrowUp')    { e.preventDefault(); moveAbs(-1,0); return; }
-}
-
-function advanceCursor() {
-  const cells = getWordCells(selected.row, selected.col, direction);
-  const idx = cells.findIndex(([r,c]) => r===selected.row && c===selected.col);
-  // Find next empty cell
-  for (let i = idx+1; i < cells.length; i++) {
-    const [r,c] = cells[i];
-    if (!userGrid[r][c]) { selected={row:r,col:c}; return; }
-  }
-  // All filled - just advance one
-  if (idx < cells.length-1) {
-    const [r,c] = cells[idx+1];
-    selected = {row:r,col:c};
-  }
-}
-
-function moveCursor(delta) {
-  const cells = getWordCells(selected.row, selected.col, direction);
-  const idx = cells.findIndex(([r,c]) => r===selected.row && c===selected.col);
-  const newIdx = Math.max(0, idx+delta);
-  const [r,c] = cells[newIdx];
-  selected = {row:r, col:c};
-  renderGrid();
-  renderActiveClue();
-}
-
-function moveAbs(dr, dc) {
-  let {row, col} = selected;
-  row += dr; col += dc;
-  while (row>=0 && row<puzzle.height && col>=0 && col<puzzle.width) {
-    if (!grid[row][col].black) {
-      selected = {row, col};
-      if (dr !== 0) direction = 'down';
-      if (dc !== 0) direction = 'across';
-      if (!getWordCells(row,col,direction).length) {
-        direction = direction==='across' ? 'down' : 'across';
+      const num = puzzle.number_grid[r][c];
+      if (num > 0) {
+        const span = document.createElement('span');
+        span.className = 'number';
+        span.textContent = num;
+        div.appendChild(span);
       }
-      renderGrid();
-      renderActiveClue();
-      highlightActiveClue();
-      return;
+
+      const inp = document.createElement('input');
+      inp.maxLength = 1;
+      inp.value = userGrid[r][c];
+      inp.setAttribute('data-r', r);
+      inp.setAttribute('data-c', c);
+      inp.addEventListener('focus', () => selectCell(r, c));
+      inp.addEventListener('input', (e) => onInput(e, r, c));
+      inp.addEventListener('keydown', (e) => onKeyDown(e, r, c));
+      inp.addEventListener('click', (e) => {
+        if (activeCell && activeCell.r === r && activeCell.c === c) toggleDirection();
+        selectCell(r, c);
+      });
+      div.appendChild(inp);
+
+      cells[r][c] = { el: div, inp, black: false };
+      grid.appendChild(div);
     }
-    row += dr; col += dc;
   }
 }
 
-function jumpToClue(row, col, dir) {
-  selected = {row, col};
-  direction = dir;
-  renderGrid();
-  renderActiveClue();
-  highlightActiveClue();
-  // Scroll grid into view on mobile
-  document.getElementById('grid-wrapper')?.scrollIntoView({behavior:'smooth', block:'nearest'});
+function renderClues() {
+  const across = document.getElementById('acrossClues');
+  const down = document.getElementById('downClues');
+  across.innerHTML = '';
+  down.innerHTML = '';
+
+  for (const clue of puzzle.clues.across) {
+    const div = document.createElement('div');
+    div.className = 'clue-item';
+    div.setAttribute('data-dir', 'across');
+    div.setAttribute('data-num', clue.number);
+    div.innerHTML = `<span class="clue-num">${clue.number}.</span>${clue.clue}`;
+    div.addEventListener('click', () => {
+      direction = 'across';
+      selectCell(clue.row, clue.col);
+    });
+    across.appendChild(div);
+  }
+
+  for (const clue of puzzle.clues.down) {
+    const div = document.createElement('div');
+    div.className = 'clue-item';
+    div.setAttribute('data-dir', 'down');
+    div.setAttribute('data-num', clue.number);
+    div.innerHTML = `<span class="clue-num">${clue.number}.</span>${clue.clue}`;
+    div.addEventListener('click', () => {
+      direction = 'down';
+      selectCell(clue.row, clue.col);
+    });
+    down.appendChild(div);
+  }
+}
+
+function selectCell(r, c) {
+  if (!cells[r] || !cells[r][c] || cells[r][c].black) return;
+  activeCell = { r, c };
+  updateHighlights();
+  cells[r][c].inp.focus();
 }
 
 function toggleDirection() {
-  if (!selected) return;
   direction = direction === 'across' ? 'down' : 'across';
-  if (!getWordCells(selected.row, selected.col, direction).length) {
-    direction = direction === 'across' ? 'down' : 'across';
+  updateHighlights();
+}
+
+function getWordCells(r, c, dir) {
+  const result = [];
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+
+  if (dir === 'across') {
+    let sc = c;
+    while (sc > 0 && puzzle.grid[r][sc-1] !== '#') sc--;
+    while (sc < w && puzzle.grid[r][sc] !== '#') { result.push({r, c: sc}); sc++; }
+  } else {
+    let sr = r;
+    while (sr > 0 && puzzle.grid[sr-1][c] !== '#') sr--;
+    while (sr < h && puzzle.grid[sr][c] !== '#') { result.push({r: sr, c}); sr++; }
   }
-  renderGrid();
-  renderActiveClue();
-  highlightActiveClue();
+  return result;
 }
 
-// --- Check / Reveal ---
-function checkAnswers() {
-  if (!puzzle) return;
-  const wrapper = document.getElementById('grid-wrapper');
-  if (!wrapper) return;
-
-  document.querySelectorAll('.cell:not(.black)').forEach(el => {
-    const r = parseInt(el.dataset.r);
-    const c = parseInt(el.dataset.c);
-    const letter = userGrid[r][c];
-    el.classList.remove('correct','error');
-    if (letter) {
-      if (letter === grid[r][c].answer) el.classList.add('correct');
-      else el.classList.add('error');
+function updateHighlights() {
+  // Clear all highlights
+  for (const row of cells) for (const cell of row) {
+    if (!cell.black) {
+      cell.el.classList.remove('highlighted', 'active');
     }
-  });
+  }
+  // Clear clue highlights
+  document.querySelectorAll('.clue-item.active').forEach(el => el.classList.remove('active'));
 
-  setTimeout(() => {
-    document.querySelectorAll('.cell.error,.cell.correct').forEach(el => {
-      el.classList.remove('correct','error');
-    });
-    renderGrid();
-  }, 1500);
+  if (!activeCell) return;
+  const { r, c } = activeCell;
+  const wordCells = getWordCells(r, c, direction);
+  for (const wc of wordCells) cells[wc.r][wc.c].el.classList.add('highlighted');
+  cells[r][c].el.classList.add('active');
+
+  // Find and highlight active clue
+  const startCell = wordCells[0];
+  if (startCell) {
+    const num = puzzle.number_grid[startCell.r][startCell.c];
+    if (num > 0) {
+      const clueEl = document.querySelector(`.clue-item[data-dir="${direction}"][data-num="${num}"]`);
+      if (clueEl) {
+        clueEl.classList.add('active');
+        clueEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
 }
 
-function revealSelected() {
-  if (!selected || solved) return;
-  const cells = getActiveWordCells();
-  // Reveal just the selected cell
-  const {row, col} = selected;
-  userGrid[row][col] = grid[row][col].answer;
-  saveProgress();
-  renderGrid();
-  updateSolvedClues();
+function onInput(e, r, c) {
+  const val = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+  e.target.value = val;
+  userGrid[r][c] = val;
+  saveState();
+
+  if (val) moveToNext(r, c);
   checkWin();
 }
 
-function clearAll() {
-  if (!confirm('Clear all entries?')) return;
-  for (let r=0; r<puzzle.height; r++) {
-    for (let c=0; c<puzzle.width; c++) {
-      userGrid[r][c] = '';
+function onKeyDown(e, r, c) {
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+
+  if (e.key === 'Backspace' && !userGrid[r][c]) {
+    e.preventDefault();
+    moveToPrev(r, c);
+    return;
+  }
+  if (e.key === 'Backspace') {
+    userGrid[r][c] = '';
+    cells[r][c].inp.value = '';
+    saveState();
+    return;
+  }
+  if (e.key === 'Tab' || e.key === ' ') {
+    e.preventDefault();
+    toggleDirection();
+    return;
+  }
+
+  const arrows = { ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1] };
+  if (arrows[e.key]) {
+    e.preventDefault();
+    const [dr, dc] = arrows[e.key];
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < h && nc >= 0 && nc < w) {
+      if (!cells[nr][nc].black) { selectCell(nr, nc); return; }
+      nr += dr; nc += dc;
     }
   }
-  saveProgress();
-  renderGrid();
-  updateSolvedClues();
+
+  // Letter input - overwrite
+  if (/^[a-zA-Z]$/.test(e.key)) {
+    e.preventDefault();
+    const val = e.key.toUpperCase();
+    userGrid[r][c] = val;
+    cells[r][c].inp.value = val;
+    saveState();
+    moveToNext(r, c);
+    checkWin();
+  }
 }
 
-function markAllCorrect() {
-  // Visual-only: don't change actual grid
+function moveToNext(r, c) {
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  if (direction === 'across') {
+    for (let nc = c + 1; nc < w; nc++) {
+      if (!cells[r][nc].black) { selectCell(r, nc); return; }
+    }
+  } else {
+    for (let nr = r + 1; nr < h; nr++) {
+      if (!cells[nr][c].black) { selectCell(nr, c); return; }
+    }
+  }
 }
 
-// --- Win Detection ---
+function moveToPrev(r, c) {
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  if (direction === 'across') {
+    for (let nc = c - 1; nc >= 0; nc--) {
+      if (!cells[r][nc].black) { selectCell(r, nc); return; }
+    }
+  } else {
+    for (let nr = r - 1; nr >= 0; nr--) {
+      if (!cells[nr][c].black) { selectCell(nr, c); return; }
+    }
+  }
+}
+
 function checkWin() {
-  for (let r=0; r<puzzle.height; r++) {
-    for (let c=0; c<puzzle.width; c++) {
-      if (!grid[r][c].black && userGrid[r][c] !== grid[r][c].answer) return;
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) {
+      if (puzzle.grid[r][c] !== '#') {
+        if (userGrid[r][c] !== puzzle._solution[r][c]) return;
+      }
     }
   }
   // All correct!
-  solved = true;
-  clearInterval(timerInterval);
-
-  const stats = getStats();
-  stats.played++;
-  const today = todayStr();
-  if (stats.lastDate) {
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate()-1);
-    const yStr = yesterday.toISOString().split('T')[0];
-    stats.streak = stats.lastDate === yStr ? stats.streak+1 : 1;
-  } else {
-    stats.streak = 1;
+  if (!solved) {
+    solved = true;
+    stopTimer();
+    showWinModal();
   }
-  stats.lastDate = today;
-  if (!stats.best || timerSecs < stats.best) stats.best = timerSecs;
-  saveStats(stats);
-  saveProgress();
-
-  document.getElementById('win-theme').textContent = `Theme: ${puzzle.theme}`;
-  document.getElementById('win-time').textContent = fmtTime(timerSecs);
-  document.getElementById('win-overlay').classList.add('show');
 }
 
-// --- Timer ---
+function showWinModal() {
+  document.getElementById('winTime').textContent = formatTime(elapsed);
+  document.getElementById('winHints').textContent = hintsUsed;
+  document.getElementById('winModal').classList.add('show');
+}
+
+// Hint: reveal active cell
+document.getElementById('hintBtn').addEventListener('click', () => {
+  if (!activeCell || solved) return;
+  const { r, c } = activeCell;
+  const answer = puzzle._solution[r][c];
+  if (answer && userGrid[r][c] !== answer) {
+    userGrid[r][c] = answer;
+    cells[r][c].inp.value = answer;
+    cells[r][c].el.classList.add('correct');
+    hintsUsed++;
+    saveState();
+    checkWin();
+    moveToNext(r, c);
+  }
+});
+
+// Check: highlight wrong cells
+document.getElementById('checkBtn').addEventListener('click', () => {
+  if (!puzzle || solved) return;
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) {
+      if (puzzle.grid[r][c] !== '#' && userGrid[r][c]) {
+        cells[r][c].el.classList.remove('correct', 'wrong');
+        if (userGrid[r][c] === puzzle._solution[r][c]) {
+          cells[r][c].el.classList.add('correct');
+        } else {
+          cells[r][c].el.classList.add('wrong');
+        }
+      }
+    }
+  }
+  setTimeout(() => {
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++)
+        if (!cells[r][c].black) cells[r][c].el.classList.remove('correct', 'wrong');
+    updateHighlights();
+  }, 2000);
+});
+
+// Clear grid
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!puzzle || solved) return;
+  if (!confirm('Clear all letters?')) return;
+  const h = puzzle.grid_height, w = puzzle.grid_width;
+  for (let r = 0; r < h; r++)
+    for (let c = 0; c < w; c++)
+      if (!cells[r][c].black) { userGrid[r][c] = ''; cells[r][c].inp.value = ''; }
+  saveState();
+});
+
+// Timer
 function startTimer() {
-  startTime = Date.now() - timerSecs*1000;
+  stopTimer();
+  timerStart = Date.now() - elapsed * 1000;
   timerInterval = setInterval(() => {
-    timerSecs = Math.floor((Date.now()-startTime)/1000);
-    document.getElementById('timer').textContent = fmtTime(timerSecs);
+    elapsed = Math.floor((Date.now() - timerStart) / 1000);
+    document.getElementById('timer').textContent = formatTime(elapsed);
   }, 1000);
+  document.getElementById('timer').textContent = formatTime(elapsed);
 }
 
-// --- Persistence ---
-function saveProgress() {
-  const dateStr = todayStr();
-  localStorage.setItem(`cw_save_${dateStr}`, JSON.stringify({
-    userGrid, timerSecs, solved
-  }));
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
 }
 
-// --- Share ---
-function shareResult() {
-  const text = `Crossword Daily - ${puzzle.theme}\n${puzzle.date}\n${fmtTime(timerSecs)}\n\nhttps://quickbitesdev.github.io/crossword-daily/`;
-  if (navigator.share) {
-    navigator.share({title:'Crossword Daily', text, url:'https://quickbitesdev.github.io/crossword-daily/'});
-  } else {
-    navigator.clipboard?.writeText(text).then(() => alert('Copied to clipboard!'));
-  }
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
 }
 
-// --- Error State ---
-function showError(dateStr, err) {
-  const app = document.getElementById('app');
-  app.innerHTML = `
-    <div class="error-state">
-      <div style="font-size:48px;margin-bottom:16px">😕</div>
-      <h2 style="margin-bottom:8px">Puzzle Not Available</h2>
-      <p style="color:var(--text-muted);margin-bottom:20px">Could not load the puzzle for ${dateStr}.<br>The daily puzzle is generated each morning.</p>
-      <button class="btn" onclick="loadPuzzle()">Try Again</button>
-    </div>`;
+// Persistence
+function stateKey() { return `crossword_${puzzle.id}`; }
+function saveState() {
+  if (!puzzle) return;
+  try {
+    localStorage.setItem(stateKey(), JSON.stringify({
+      id: puzzle.id, grid: userGrid, elapsed, hints: hintsUsed
+    }));
+  } catch(e) {}
+}
+function loadState() {
+  if (!puzzle) return null;
+  try { return JSON.parse(localStorage.getItem(stateKey())); } catch(e) { return null; }
 }
 
-// --- Init ---
+// Theme selector
+document.getElementById('themeSelect').addEventListener('change', (e) => {
+  const idx = parseInt(e.target.value);
+  fetch(`${DATA_URL}/${today()}/${document.getElementById('langSelect').value}.json`)
+    .then(r => r.json())
+    .then(data => initPuzzle(data.puzzles[idx]));
+});
+
+// Language selector
+document.getElementById('langSelect').addEventListener('change', loadPuzzle);
+
+// Init
 loadPuzzle();
 </script>
 </body>
